@@ -19,6 +19,7 @@
     <script src="geofence.js"></script>
     <script src="hospitals.js"></script>
     <script src="restaurants.js"></script>
+    <script src="protocolservice.js"></script>
     <script src="app.js"></script>
 </head>
 <body>
@@ -30,7 +31,7 @@
     </div>
 
     <div class="tab-nav">
-        <button class="tab-btn active" onclick="switchTab('verifier')">District Verifier</button>
+        <button class="tab-btn active" data-tab="verifier" onclick="switchTab('verifier')">District Verifier</button>
         <!-- Driver's Training button -->
         <a href="https://www.jotform.com/app/230194361424147/250094666836163?item=250094666836163" 
            target="_blank" 
@@ -43,12 +44,12 @@
            class="tab-btn driver-training">
            Truck Check
         </a>
-        <button class="tab-btn" onclick="switchTab('protocols')">Protocols</button>
-        <button class="tab-btn" onclick="switchTab('guidelines')">Destinations</button>
-        <button class="tab-btn" onclick="switchTab('routing')">Hospitals</button>
-        <button class="tab-btn" onclick="switchTab('home')">Stations</button>
-        <button class="tab-btn" onclick="switchTab('eats')">Food</button>
-        <button class="tab-btn" onclick="switchTab('share')">Share App</button>
+        <button class="tab-btn" data-tab="protocols" onclick="switchTab('protocols')">Protocols</button>
+        <button class="tab-btn" data-tab="guidelines" onclick="switchTab('guidelines')">Destinations</button>
+        <button class="tab-btn" data-tab="routing" onclick="switchTab('routing')">Hospitals</button>
+        <button class="tab-btn" data-tab="home" onclick="switchTab('home')">Stations</button>
+        <button class="tab-btn" data-tab="eats" onclick="switchTab('eats')">Food</button>
+        <button class="tab-btn" data-tab="share" onclick="switchTab('share')">Share App</button>
     </div>
 
     <!-- TAB 1: District Verifier -->
@@ -102,10 +103,24 @@
     <!-- TAB 2: Protocols -->
     <div id="protocolsTab" class="tab-content">
         <h2>St. Matthews Protocols</h2>
-        <div style="background-color: #fffaf0; border: 1px solid #feebc8; border-left: 4px solid #dd6b20; padding: 20px; border-radius: 6px; text-align: center; margin-top: 20px;">
-            <div style="font-size: 24px; margin-bottom: 8px;">🚧</div>
-            <div style="font-size: 16px; font-weight: 700; color: #9c4221; margin-bottom: 6px;">Under Construction</div>
-            <div style="font-size: 13px; color: #744210;">Official protocol viewer and search tools are currently being updated. Check back soon!</div>
+        <p>Search approved St. Matthews Fire & EMS clinical guidelines, procedures, and medications.</p>
+
+        <div class="selector-box">
+            <div class="selector-group">
+                <label for="protocolSearchInput">Search Protocols</label>
+                <input type="text" id="protocolSearchInput" placeholder="Search condition, drug, dose, or procedure..." oninput="renderProtocolsList()">
+            </div>
+            <div class="selector-group">
+                <label for="protocolCategorySelect">Category</label>
+                <select id="protocolCategorySelect" onchange="renderProtocolsList()">
+                    <option value="ALL">All Categories</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="protocolDetailView" style="display: none;"></div>
+        <div id="protocolsList" class="er-grid">
+            <div style="font-size: 12px; color: #718096; padding: 10px; text-align: center;">Loading protocols...</div>
         </div>
     </div>
 
