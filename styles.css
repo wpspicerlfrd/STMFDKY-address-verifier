@@ -686,6 +686,7 @@ input[type="text"], select {
     color: #c05621;
     border: 1px solid #feebc8;
 }
+
 .protocol-card {
     cursor: pointer;
     transition: background-color 0.15s ease;
