@@ -12,15 +12,15 @@
     activeProtocolId: null
   };
 
-const dom = {};
+  const dom = {};
 
   function escapeHtml(str) {
     return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """)
+      .replace(/'/g, "'");
   }
 
   function formatInlineEmphasis(escapedLine) {
@@ -71,11 +71,14 @@ const dom = {};
   function mountPdfButtonUnderSubtitle() {
     if (document.getElementById("protocolPdfBar")) return;
 
-    const subtitleEl = [...document.querySelectorAll("p, div, span")].find((el) =>
-      el.textContent.includes(
-        "Search approved St. Matthews Fire & EMS clinical guidelines, procedures, and medications."
-      )
-    );
+    const protocolsTab = document.getElementById("protocolsTab");
+    const subtitleEl =
+      (protocolsTab && protocolsTab.querySelector("p")) ||
+      [...document.querySelectorAll("p, div, span")].find((el) =>
+        el.textContent.includes(
+          "Search approved St. Matthews Fire & EMS clinical guidelines, procedures, and medications."
+        )
+      );
 
     const bar = document.createElement("div");
     bar.id = "protocolPdfBar";
@@ -97,6 +100,53 @@ const dom = {};
       subtitleEl.insertAdjacentElement("afterend", bar);
     } else if (dom.statusBox && dom.statusBox.parentNode) {
       dom.statusBox.insertAdjacentElement("beforebegin", bar);
+    }
+  }
+
+  function ensureProtocolLayout() {
+    const protocolsTab = document.getElementById("protocolsTab");
+    if (!protocolsTab) return;
+
+    // Hide the old unused placeholder element from index.html if present
+    const legacyDetail = document.getElementById("protocolDetailView");
+    if (legacyDetail) {
+      legacyDetail.style.display = "none";
+    }
+
+    let layout = protocolsTab.querySelector(".protocols-layout");
+    if (!layout) {
+      layout = document.createElement("div");
+      layout.className = "protocols-layout";
+
+      const oldList = document.getElementById("protocolsList");
+      const listEl = document.createElement("div");
+      listEl.id = "protocolList";
+      listEl.className = "protocol-list";
+      if (oldList) {
+        listEl.innerHTML = oldList.innerHTML;
+        oldList.remove();
+      }
+
+      const detailEl = document.createElement("div");
+      detailEl.id = "protocolDetail";
+      detailEl.className = "protocol-detail";
+
+      layout.appendChild(listEl);
+      layout.appendChild(detailEl);
+
+      const selectorBox = protocolsTab.querySelector(".selector-box");
+      if (selectorBox && selectorBox.parentNode) {
+        selectorBox.insertAdjacentElement("afterend", layout);
+      } else {
+        protocolsTab.appendChild(layout);
+      }
+    }
+
+    if (!document.getElementById("protocolStatus")) {
+      const statusEl = document.createElement("div");
+      statusEl.id = "protocolStatus";
+      statusEl.className = "protocol-status hidden";
+      layout.insertAdjacentElement("beforebegin", statusEl);
     }
   }
 
@@ -201,6 +251,13 @@ const dom = {};
   }
 
   function renderProtocolList() {
+    if (dom.searchInput) {
+      state.searchQuery = dom.searchInput.value || "";
+    }
+    if (dom.categorySelect) {
+      state.selectedCategory = dom.categorySelect.value || "ALL";
+    }
+
     if (!dom.listContainer) return;
     const matches = getFilteredProtocols();
 
@@ -237,6 +294,22 @@ const dom = {};
     renderProtocolDetail(activeObj);
   }
 
+  function switchTab(tabName) {
+    const buttons = document.querySelectorAll(".tab-btn[data-tab]");
+    buttons.forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
+    });
+
+    const panels = document.querySelectorAll(".tab-content");
+    panels.forEach((panel) => {
+      panel.classList.toggle("active", panel.id === `${tabName}Tab`);
+    });
+
+    if (tabName === "protocols") {
+      renderProtocolList();
+    }
+  }
+
   function bindEvents() {
     if (dom.searchInput) {
       dom.searchInput.addEventListener("input", (e) => {
@@ -267,16 +340,19 @@ const dom = {};
 
   function cacheDom() {
     dom.searchInput =
+      document.getElementById("protocolSearchInput") ||
       document.getElementById("protocolSearch") ||
       document.querySelector('input[placeholder*="Search condition"]');
     dom.categorySelect =
+      document.getElementById("protocolCategorySelect") ||
       document.getElementById("protocolCategory") ||
-      document.querySelector("select");
+      document.querySelector("#protocolsTab select");
     dom.statusBox =
       document.getElementById("protocolStatus") ||
       document.querySelector(".protocol-status");
     dom.listContainer =
       document.getElementById("protocolList") ||
+      document.getElementById("protocolsList") ||
       document.querySelector(".protocol-list");
     dom.detailContainer =
       document.getElementById("protocolDetail") ||
@@ -310,7 +386,29 @@ const dom = {};
     }
   }
 
+  // Expose handlers expected by inline attributes in index.html
+  window.switchTab = switchTab;
+  window.renderProtocolsList = renderProtocolList;
+  const fallbackNames = [
+    "resetForm",
+    "verifyAddress",
+    "clearHistory",
+    "updateEmergencyOptions",
+    "evaluateDestination",
+    "openNavAddress",
+    "pickRandomRestaurant",
+    "filterRestaurants",
+    "setCategoryFilter",
+    "copyAppUrl"
+  ];
+  fallbackNames.forEach((fnName) => {
+    if (typeof window[fnName] !== "function") {
+      window[fnName] = () => {};
+    }
+  });
+
   document.addEventListener("DOMContentLoaded", () => {
+    ensureProtocolLayout();
     cacheDom();
     mountPdfButtonUnderSubtitle();
     bindEvents();
