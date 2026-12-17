@@ -236,6 +236,10 @@ body {
   padding: 18px 20px;
 }
 
+.protocol-detail-card {
+  width: 100%;
+}
+
 .protocol-detail-header {
   border-bottom: 1px solid #e2e8f0;
   padding-bottom: 12px;
