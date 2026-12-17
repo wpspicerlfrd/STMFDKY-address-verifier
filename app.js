@@ -59,6 +59,113 @@ document.addEventListener("DOMContentLoaded", () => {
     setInterval(updateUniformDetermination, 60000);
 });
 
+async function initProtocolsView() {
+    const listEl = document.getElementById('protocolsList');
+    const selectEl = document.getElementById('protocolCategorySelect');
+    if (!listEl || !selectEl || typeof ProtocolService === 'undefined') return;
+
+    try {
+        await ProtocolService.load('./stmfd_protocols.json');
+
+        if (selectEl.options.length === 1) {
+            ProtocolService.getCategories().forEach(cat => {
+                if (!cat.protocols || cat.protocols.length === 0) return;
+                const opt = document.createElement('option');
+                opt.value = cat.title;
+                opt.textContent = cat.title;
+                selectEl.appendChild(opt);
+            });
+        }
+
+        renderProtocolsList();
+    } catch (err) {
+        console.error('Failed to load protocols:', err);
+        listEl.innerHTML = `<div style="color:#9b2c2c; padding:12px; text-align:center;">Unable to load protocols (${err.message}).</div>`;
+    }
+}
+
+function renderProtocolsList() {
+    const listEl = document.getElementById('protocolsList');
+    const detailEl = document.getElementById('protocolDetailView');
+    const query = (document.getElementById('protocolSearchInput')?.value || '');
+    const category = (document.getElementById('protocolCategorySelect')?.value || 'ALL');
+
+    if (!listEl || typeof ProtocolService === 'undefined') return;
+    if (detailEl) detailEl.style.display = 'none';
+    listEl.style.display = '';
+
+    const matches = ProtocolService.search(query, category);
+    if (matches.length === 0) {
+        listEl.innerHTML = `<div style="color:#718096; text-align:center; padding:15px;">No matching protocols found.</div>`;
+        return;
+    }
+
+    listEl.innerHTML = matches.map(item => `
+        <div class="er-card protocol-card" onclick="openProtocolDetail('${item.id}')">
+            <div class="er-header-row">
+                <div class="er-title-area">
+                    <span>${item.title}</span>
+                    <span class="protocol-category-tag">${item.category}</span>
+                </div>
+                <button class="nav-link-btn" type="button">Open</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function openProtocolDetail(id) {
+    const listEl = document.getElementById('protocolsList');
+    const detailEl = document.getElementById('protocolDetailView');
+    if (!detailEl || typeof ProtocolService === 'undefined') return;
+
+    const item = ProtocolService.getAll().find(p => p.id === id);
+    if (!item) return;
+
+    const sectionHeaders = new Set([
+        'Indications:',
+        'Contraindications:',
+        'Basic Care:',
+        'Advanced Care:',
+        'Advanced Care & Paramedic:',
+        'Paramedic:',
+        'Paramedic Care:',
+        'Special Considerations:',
+        'Dosage and administration',
+        'Class'
+    ]);
+
+    const bodyHtml = item.content
+        .split('\n')
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(line => {
+            if (sectionHeaders.has(line)) {
+                return `<div class="protocol-section-heading">${line}</div>`;
+            }
+            return `<div class="protocol-line">${line}</div>`;
+        })
+        .join('');
+
+    detailEl.innerHTML = `
+        <div class="protocol-detail-card">
+            <button type="button" class="note-toggle-btn" style="margin-bottom:10px;" onclick="closeProtocolDetail()">← Back to Protocols</button>
+            <div class="protocol-category-tag">${item.category}</div>
+            <div class="protocol-detail-title">${item.title}</div>
+            <div>${bodyHtml}</div>
+        </div>
+    `;
+    detailEl.style.display = 'block';
+    if (listEl) listEl.style.display = 'none';
+    detailEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closeProtocolDetail() {
+    const listEl = document.getElementById('protocolsList');
+    const detailEl = document.getElementById('protocolDetailView');
+    if (detailEl) detailEl.style.display = 'none';
+    if (listEl) listEl.style.display = '';
+}
+
 function calculateDistance(lat1, lon1, lat2, lon2) {
     const R = 3958.8;
     const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -691,26 +798,17 @@ function switchTab(tab) {
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
 
-    const tabIndices = {
-        'verifier': 0,
-        'protocols': 1,
-        'guidelines': 2,
-        'routing': 3,
-        'home': 4,
-        'eats': 5,
-        'share': 6
-    };
+    const activeBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+    if (activeBtn) activeBtn.classList.add('active');
 
-    if (tabIndices[tab] !== undefined) {
-        document.querySelectorAll('.tab-btn')[tabIndices[tab]].classList.add('active');
-    }
-    
     const tabEl = document.getElementById(tab + 'Tab');
     if (tabEl) tabEl.classList.add('active');
 
     if (tab === 'verifier') {
         if (!userLocation) getUserGeolocation();
         if (map && boundaryBounds) map.fitBounds(boundaryBounds);
+    } else if (tab === 'protocols') {
+        initProtocolsView();
     } else if (tab === 'guidelines') {
         if (!userLocation) getUserGeolocation();
         updateEmergencyOptions();
