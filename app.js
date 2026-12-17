@@ -1,43 +1,284 @@
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, "&")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
-    .replace(/"/g, """);
-}
+(() => {
+  const PROTOCOLS_URL = "stmfd_protocols.json";
 
-function renderProtocolContent(rawContent) {
-  const lines = String(rawContent || "").split("\n");
-  let activeTier = null; // "g2" | "g3" | null
+  const state = {
+    categories: [],
+    allProtocols: [],
+    selectedCategory: "ALL",
+    searchQuery: "",
+    activeProtocolId: null
+  };
 
-  return lines
-    .map((line) => {
-      const trimmed = line.trim();
-      const escaped = escapeHtml(line);
+  const dom = {};
 
-      if (trimmed.includes("[GRADE 2") || trimmed.startsWith("[G2]")) {
-        activeTier = "g2";
-        return `<div class="protocol-line protocol-g2-line protocol-g2-header">${escaped}</div>`;
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """)
+      .replace(/'/g, "'");
+  }
+
+  function formatInlineEmphasis(escapedLine) {
+    return escapedLine
+      .replace(/\b(Basic Care:|Advanced Care:|Paramedic Care:|Paramedic:|Indications:|Contraindications:|Dosage and administration:|Instructions:|Special Considerations:|Documentation Requirements:|Procedure:)\b/g, '<strong class="proto-section-label">$1</strong>')
+      .replace(/(\[G2\]|\[G3\])/g, '<span class="proto-tier-badge">$1</span>');
+  }
+
+  function renderProtocolContent(rawContent) {
+    const lines = String(rawContent || "").split("\n");
+    let activeTier = null; // "g2" | "g3" | null
+
+    return lines
+      .map((line) => {
+        const trimmed = line.trim();
+        const escaped = formatInlineEmphasis(escapeHtml(line));
+
+        if (trimmed.includes("[GRADE 2") || trimmed.startsWith("[G2]")) {
+          activeTier = "g2";
+          return `<div class="protocol-line protocol-g2-line protocol-g2-header">${escaped}</div>`;
+        }
+
+        if (trimmed.includes("[GRADE 3") || trimmed.startsWith("[G3]")) {
+          activeTier = "g3";
+          return `<div class="protocol-line protocol-g3-line protocol-g3-header">${escaped}</div>`;
+        }
+
+        if (activeTier === "g2" && (trimmed.startsWith("- [G2]") || /^=+$/.test(trimmed))) {
+          return `<div class="protocol-line protocol-g2-line">${escaped}</div>`;
+        }
+
+        if (activeTier === "g3" && (trimmed.startsWith("- [G3]") || /^#+$/.test(trimmed))) {
+          return `<div class="protocol-line protocol-g3-line">${escaped}</div>`;
+        }
+
+        if (trimmed === "" || (!trimmed.startsWith("- ") && !trimmed.startsWith("  "))) {
+          activeTier = null;
+        }
+
+        return `<div class="protocol-line">${escaped || "<br>"}</div>`;
+      })
+      .join("");
+  }
+
+  function normalizeProtocols(data) {
+    const categories = Array.isArray(data?.categories) ? data.categories : [];
+    const flattened = [];
+
+    categories.forEach((cat) => {
+      const catTitle = cat.title || "General";
+      const list = Array.isArray(cat.protocols) ? cat.protocols : [];
+      list.forEach((p) => {
+        flattened.push({
+          id: p.id || `${catTitle}-${p.title}`.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          title: p.title || "Untitled Protocol",
+          category: catTitle,
+          content: p.content || "",
+          hasGrade2: /\[GRADE 2|\[G2\]/i.test(p.content || ""),
+          hasGrade3: /\[GRADE 3|\[G3\]/i.test(p.content || "")
+        });
+      });
+    });
+
+    return { categories, flattened };
+  }
+
+  function populateCategorySelect(categories) {
+    if (!dom.categorySelect) return;
+    const current = state.selectedCategory;
+    const options = [
+      `<option value="ALL">All Categories</option>`,
+      ...categories.map(
+        (cat) => `<option value="${escapeHtml(cat.title)}">${escapeHtml(cat.title)}</option>`
+      )
+    ];
+    dom.categorySelect.innerHTML = options.join("");
+    if ([...dom.categorySelect.options].some((opt) => opt.value === current)) {
+      dom.categorySelect.value = current;
+    } else {
+      state.selectedCategory = "ALL";
+      dom.categorySelect.value = "ALL";
+    }
+  }
+
+  function getFilteredProtocols() {
+    const q = state.searchQuery.trim().toLowerCase();
+    return state.allProtocols.filter((item) => {
+      const matchesCat =
+        state.selectedCategory === "ALL" || item.category === state.selectedCategory;
+      if (!matchesCat) return false;
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        item.content.toLowerCase().includes(q)
+      );
+    });
+  }
+
+  function renderStatus(message, isError = false) {
+    if (!dom.statusBox) return;
+    if (!message) {
+      dom.statusBox.textContent = "";
+      dom.statusBox.className = "protocol-status hidden";
+      return;
+    }
+    dom.statusBox.textContent = message;
+    dom.statusBox.className = `protocol-status ${isError ? "protocol-error" : "protocol-info"}`;
+  }
+
+  function renderProtocolDetail(protocol) {
+    if (!dom.detailContainer) return;
+    if (!protocol) {
+      dom.detailContainer.innerHTML = `
+        <div class="protocol-placeholder">
+          Select a protocol from the list to view full clinical guidelines, dosages, and restricted Grade 2 / Grade 3 airway & medication sections.
+        </div>`;
+      return;
+    }
+
+    const badges = [
+      `<span class="proto-cat-pill">${escapeHtml(protocol.category)}</span>`,
+      protocol.hasGrade2
+        ? `<span class="proto-pill-g2">Grade 2 Restricted</span>`
+        : "",
+      protocol.hasGrade3
+        ? `<span class="proto-pill-g3">Grade 3 Restricted</span>`
+        : ""
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    dom.detailContainer.innerHTML = `
+      <article class="protocol-detail-card">
+        <div class="protocol-detail-header">
+          <div>
+            <div class="protocol-badges">${badges}</div>
+            <h2 class="protocol-detail-title">${escapeHtml(protocol.title)}</h2>
+          </div>
+        </div>
+        <div class="protocol-legend">
+          <span class="legend-item legend-g2"><strong>Grade 2:</strong> Restricted Paramedic+ (Amber)</span>
+          <span class="legend-item legend-g3"><strong>Grade 3:</strong> Restricted Grade 3 Paramedic Only (Red)</span>
+        </div>
+        <div class="protocol-body">${renderProtocolContent(protocol.content)}</div>
+      </article>`;
+  }
+
+  function renderProtocolList() {
+    if (!dom.listContainer) return;
+    const matches = getFilteredProtocols();
+
+    if (matches.length === 0) {
+      dom.listContainer.innerHTML = `<div class="protocol-empty">No matching protocols found.</div>`;
+      renderProtocolDetail(null);
+      return;
+    }
+
+    if (!matches.some((p) => p.id === state.activeProtocolId)) {
+      state.activeProtocolId = matches[0].id;
+    }
+
+    dom.listContainer.innerHTML = matches
+      .map((item) => {
+        const isActive = item.id === state.activeProtocolId;
+        const preview = item.content.split("\n").find((l) => l.trim().length > 0) || "";
+        return `
+          <button type="button" class="protocol-card ${isActive ? "is-active" : ""}" data-protocol-id="${escapeHtml(item.id)}">
+            <div class="protocol-card-top">
+              <span class="protocol-card-title">${escapeHtml(item.title)}</span>
+              <span class="protocol-card-tags">
+                ${item.hasGrade2 ? '<span class="mini-tag mini-g2">G2</span>' : ""}
+                ${item.hasGrade3 ? '<span class="mini-tag mini-g3">G3</span>' : ""}
+              </span>
+            </div>
+            <div class="protocol-card-cat">${escapeHtml(item.category)}</div>
+            <div class="protocol-card-preview">${escapeHtml(preview.slice(0, 110))}</div>
+          </button>`;
+      })
+      .join("");
+
+    const activeObj = matches.find((p) => p.id === state.activeProtocolId) || matches[0];
+    renderProtocolDetail(activeObj);
+  }
+
+  function bindEvents() {
+    if (dom.searchInput) {
+      dom.searchInput.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value || "";
+        renderProtocolList();
+      });
+    }
+
+    if (dom.categorySelect) {
+      dom.categorySelect.addEventListener("change", (e) => {
+        state.selectedCategory = e.target.value || "ALL";
+        renderProtocolList();
+      });
+    }
+
+    if (dom.listContainer) {
+      dom.listContainer.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-protocol-id]");
+        if (!btn) return;
+        state.activeProtocolId = btn.getAttribute("data-protocol-id");
+        renderProtocolList();
+        if (dom.detailContainer && window.innerWidth < 900) {
+          dom.detailContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    }
+  }
+
+  function cacheDom() {
+    dom.searchInput =
+      document.getElementById("protocolSearch") ||
+      document.querySelector('input[placeholder*="Search condition"]');
+    dom.categorySelect =
+      document.getElementById("protocolCategory") ||
+      document.querySelector("select");
+    dom.statusBox =
+      document.getElementById("protocolStatus") ||
+      document.querySelector(".protocol-status");
+    dom.listContainer =
+      document.getElementById("protocolList") ||
+      document.querySelector(".protocol-list");
+    dom.detailContainer =
+      document.getElementById("protocolDetail") ||
+      document.querySelector(".protocol-detail");
+  }
+
+  async function loadProtocols() {
+    renderStatus("Loading St. Matthews Fire & EMS protocols...", false);
+    try {
+      const response = await fetch(`${PROTOCOLS_URL}?v=${Date.now()}`, {
+        cache: "no-store"
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} while fetching ${PROTOCOLS_URL}`);
       }
+      const rawText = await response.text();
+      const parsed = JSON.parse(rawText);
+      const { categories, flattened } = normalizeProtocols(parsed);
 
-      if (trimmed.includes("[GRADE 3") || trimmed.startsWith("[G3]")) {
-        activeTier = "g3";
-        return `<div class="protocol-line protocol-g3-line protocol-g3-header">${escaped}</div>`;
-      }
+      state.categories = categories;
+      state.allProtocols = flattened;
 
-      if (activeTier === "g2" && (trimmed.startsWith("- [G2]") || /^=+$/.test(trimmed))) {
-        return `<div class="protocol-line protocol-g2-line">${escaped}</div>`;
-      }
+      populateCategorySelect(categories);
+      renderStatus("", false);
+      renderProtocolList();
+    } catch (err) {
+      console.error("Failed to load protocols:", err);
+      renderStatus(`Unable to load protocols (${err.message}).`, true);
+      if (dom.listContainer) dom.listContainer.innerHTML = "";
+      if (dom.detailContainer) dom.detailContainer.innerHTML = "";
+    }
+  }
 
-      if (activeTier === "g3" && (trimmed.startsWith("- [G3]") || /^#+$/.test(trimmed))) {
-        return `<div class="protocol-line protocol-g3-line">${escaped}</div>`;
-      }
-
-      if (trimmed === "" || !trimmed.startsWith("- ")) {
-        activeTier = null;
-      }
-
-      return `<div class="protocol-line">${escaped || "<br>"}</div>`;
-    })
-    .join("");
-}
+  document.addEventListener("DOMContentLoaded", () => {
+    cacheDom();
+    bindEvents();
+    loadProtocols();
+  });
+})();
