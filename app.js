@@ -107,7 +107,6 @@
     const protocolsTab = document.getElementById("protocolsTab");
     if (!protocolsTab) return;
 
-    // Hide the old unused placeholder element from index.html if present
     const legacyDetail = document.getElementById("protocolDetailView");
     if (legacyDetail) {
       legacyDetail.style.display = "none";
@@ -386,10 +385,9 @@
     }
   }
 
-  // Expose handlers expected by inline attributes in index.html
   window.switchTab = switchTab;
   window.renderProtocolsList = renderProtocolList;
-  const fallbackNames = [
+  [
     "resetForm",
     "verifyAddress",
     "clearHistory",
@@ -400,8 +398,7 @@
     "filterRestaurants",
     "setCategoryFilter",
     "copyAppUrl"
-  ];
-  fallbackNames.forEach((fnName) => {
+  ].forEach((fnName) => {
     if (typeof window[fnName] !== "function") {
       window[fnName] = () => {};
     }
