@@ -16,11 +16,11 @@
 
   function escapeHtml(str) {
     return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """)
+      .replace(/'/g, "'");
   }
 
   function formatInlineEmphasis(escapedLine) {
@@ -171,7 +171,7 @@
     if (!protocol) {
       dom.detailContainer.innerHTML = `
         <div class="protocol-placeholder">
-          Select a protocol from the list to view full clinical guidelines, dosages, and restricted Grade 2 / Grade 3 airway &amp; medication sections.
+          Select a protocol from the list to view full clinical guidelines, dosages, and restricted Grade 2 / Grade 3 airway & medication sections.
         </div>`;
       return;
     }
