@@ -43,6 +43,7 @@ const restaurantList = [
     "China 1",
     "China 1 - Lyndon",
     "China Star",
+    "Chicken & Chitlins Soul Food Kitchen",
     "Choi's Asian Food Market",
     "Chipotle",
     "Chuy's",
