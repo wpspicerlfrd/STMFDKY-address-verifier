@@ -383,8 +383,10 @@ select {
     margin-left: 4px;
 }
 
-.nav-link-btn {
-    background: #2b6cb0;
+.nav-link-btn,
+.google-link-btn,
+.web-link-btn,
+.note-toggle-btn {
     color: white;
     border: none;
     padding: 6px 10px;
@@ -392,39 +394,22 @@ select {
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
+}
+
+.nav-link-btn {
+    background: #2b6cb0;
 }
 
 .google-link-btn {
     background: #319795;
-    color: white;
-    border: none;
-    padding: 6px 10px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
 }
 
 .web-link-btn {
     background: #4a5568;
-    color: white;
-    border: none;
-    padding: 6px 10px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
 }
 
 .note-toggle-btn {
     background: #718096;
-    color: white;
-    border: none;
-    padding: 6px 10px;
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
 }
 
 .notes-section {
@@ -482,13 +467,17 @@ select {
     margin-bottom: 8px;
 }
 
+.selector-group:last-child {
+    margin-bottom: 0;
+}
+
 .selector-group label {
     font-size: 11px;
     font-weight: 700;
     color: #4a5568;
     text-transform: uppercase;
     display: block;
-    margin-bottom: 2px;
+    margin-bottom: 4px;
 }
 
 .result-panel {
@@ -635,7 +624,7 @@ select {
     margin: 10px auto;
     display: block;
     border: 4px solid white;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     border-radius: 6px;
 }
 
@@ -692,4 +681,375 @@ select {
     border: 1px solid #cbd5e0;
     padding: 6px 12px;
     border-radius: 4px;
-    font-size: 11
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.uniform-badge {
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 12px;
+}
+
+.uniform-badge.polos {
+    background-color: #ebf8ff;
+    color: #2b6cb0;
+    border: 1px solid #bee3f8;
+}
+
+.uniform-badge.tshirts {
+    background-color: #fffaf0;
+    color: #c05621;
+    border: 1px solid #feebc8;
+}
+
+/* =========================================================
+   PROTOCOLS TAB: VERTICAL LIST + CLINICAL DETAIL VIEW
+   ========================================================= */
+.protocol-pdf-bar {
+    margin: 8px 0 12px;
+}
+
+.protocol-pdf-btn,
+#protocolsTab a[href*="Protocols"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    background: #003366;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 6px;
+}
+
+.protocol-pdf-btn:hover,
+#protocolsTab a[href*="Protocols"]:hover {
+    background: #002244;
+}
+
+.protocol-status {
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.protocol-status.hidden {
+    display: none;
+}
+
+.protocol-info {
+    background: #ebf8ff;
+    color: #2b6cb0;
+    border: 1px solid #bee3f8;
+}
+
+.protocol-error {
+    background: #fff5f5;
+    color: #742a2a;
+    border: 1px solid #fed7d7;
+}
+
+.protocols-layout {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.protocol-list,
+#protocolList,
+#protocolsList {
+    flex: 0 0 300px;
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 70vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+
+.protocol-card,
+#protocolList > button,
+#protocolList > div,
+#protocolsList > button,
+#protocolsList > div {
+    appearance: none;
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    text-align: left;
+    background: #f8fafc;
+    border: 1px solid #cbd5e0;
+    border-left: 4px solid #003366;
+    border-radius: 6px;
+    padding: 10px 12px;
+    cursor: pointer;
+    flex: 0 0 auto;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.protocol-card:hover,
+#protocolList > button:hover,
+#protocolsList > button:hover {
+    background: #edf2f7;
+}
+
+.protocol-card.is-active,
+#protocolList > button.active,
+#protocolList > button.is-active,
+#protocolsList > button.active,
+#protocolsList > button.is-active {
+    background: #ebf8ff;
+    border-color: #2b6cb0;
+    border-left-color: #003366;
+}
+
+.protocol-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.protocol-card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1a202c;
+    line-height: 1.3;
+}
+
+.protocol-card-tags {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.mini-tag {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 5px;
+    border-radius: 4px;
+}
+
+.mini-g2 {
+    background: #fef3c7;
+    color: #78350f;
+    border: 1px solid #d97706;
+}
+
+.mini-g3 {
+    background: #fee2e2;
+    color: #7f1d1d;
+    border: 1px solid #dc2626;
+}
+
+.protocol-card-cat {
+    font-size: 11px;
+    font-weight: 600;
+    color: #4a5568;
+    margin-top: 3px;
+}
+
+.protocol-card-preview {
+    font-size: 11px;
+    color: #718096;
+    margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.protocol-detail,
+#protocolDetail,
+#protocolDetailView {
+    flex: 1;
+    min-width: 0;
+    background: #ffffff;
+    border: 1px solid #cbd5e0;
+    border-radius: 8px;
+    padding: 14px;
+}
+
+.protocol-detail-header {
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+}
+
+.protocol-detail-title {
+    font-size: 16px;
+    color: #003366;
+    margin: 6px 0 0;
+}
+
+.protocol-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.proto-cat-pill,
+.proto-pill-g2,
+.proto-pill-g3 {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.proto-cat-pill {
+    background: #edf2f7;
+    color: #2d3748;
+}
+
+.proto-pill-g2 {
+    background: #fef3c7;
+    color: #78350f;
+    border: 1px solid #d97706;
+}
+
+.proto-pill-g3 {
+    background: #fee2e2;
+    color: #7f1d1d;
+    border: 1px solid #dc2626;
+}
+
+.protocol-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 11px;
+}
+
+.legend-item {
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.legend-g2 {
+    background: #fffbeb;
+    color: #78350f;
+    border-left: 3px solid #d97706;
+}
+
+.legend-g3 {
+    background: #fef2f2;
+    color: #7f1d1d;
+    border-left: 3px solid #dc2626;
+}
+
+.protocol-body {
+    font-size: 13px;
+    color: #2d3748;
+}
+
+.protocol-line {
+    line-height: 1.5;
+    white-space: pre-wrap;
+    padding: 1px 0;
+}
+
+.proto-section-label {
+    color: #003366;
+    font-weight: 700;
+}
+
+.protocol-g2-line {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    color: #78350f;
+    padding: 4px 8px;
+    margin: 2px 0;
+    border-radius: 0 4px 4px 0;
+}
+
+.protocol-g3-line {
+    background: #fef2f2;
+    border-left: 4px solid #dc2626;
+    color: #7f1d1d;
+    padding: 4px 8px;
+    margin: 2px 0;
+    border-radius: 0 4px 4px 0;
+}
+
+.protocol-g2-header,
+.protocol-g3-header {
+    font-weight: 800;
+    margin-top: 6px;
+}
+
+.protocol-placeholder,
+.protocol-empty {
+    font-size: 13px;
+    color: #718096;
+    text-align: center;
+    padding: 16px;
+}
+
+/* =========================================================
+   MOBILE RESPONSIVE OVERRIDES
+   ========================================================= */
+@media (max-width: 768px) {
+    body {
+        padding: 6px;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+
+    input[type="text"],
+    select,
+    .notes-section input {
+        font-size: 16px;
+        min-height: 42px;
+    }
+
+    .tab-btn,
+    a.tab-btn {
+        min-height: 38px;
+        padding: 7px 12px;
+    }
+
+    .action-btn,
+    .bc-call-btn,
+    .spin-btn,
+    .suggest-food-btn,
+    .protocol-pdf-btn,
+    .dir-btn-inline,
+    #protocolsTab a[href*="Protocols"] {
+        min-height: 42px;
+    }
+
+    #map {
+        height: 290px;
+    }
+
+    .protocols-layout {
+        flex-direction: column;
+    }
+
+    .protocol-list,
+    #protocolList,
+    #protocolsList {
+        flex: none;
+        width: 100%;
+        max-height: 240px;
+    }
+
+    .protocol-detail,
+    #protocolDetail,
+    #protocolDetailView {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
